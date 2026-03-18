@@ -163,15 +163,6 @@ export default function AdminPage() {
             </button>
           </form>
 
-          {/* Default Credentials Info */}
-          <div className="mt-8 p-4 bg-blue-900 bg-opacity-30 rounded-lg border border-blue-700">
-            <h3 className="text-blue-300 font-semibold mb-2">ℹ️ Default Login:</h3>
-            <div className="text-blue-200 text-sm space-y-1">
-              <p><strong>Username:</strong> admin</p>
-              <p><strong>Password:</strong> password</p>
-            </div>
-          </div>
-
           {/* Back to Home */}
           <div className="mt-6 text-center">
             <button

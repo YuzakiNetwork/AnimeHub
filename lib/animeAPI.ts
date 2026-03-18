@@ -3,20 +3,20 @@ import axios from 'axios';
 // Jikan API base URL
 const JIKAN_BASE_URL = 'https://api.jikan.moe/v4';
 
-// Rate limiting helper
-let lastRequestTime = 0;
+// Rate limiting helper — uses a sequential promise queue to prevent race conditions
+// where concurrent requests read the same lastRequestTime before any update it.
 const RATE_LIMIT_DELAY = 1000; // 1 second between requests
+let rateLimitQueue: Promise<void> = Promise.resolve();
 
-async function rateLimit() {
-  const now = Date.now();
-  const timeSinceLastRequest = now - lastRequestTime;
-  
-  if (timeSinceLastRequest < RATE_LIMIT_DELAY) {
-    const delay = RATE_LIMIT_DELAY - timeSinceLastRequest;
-    await new Promise(resolve => setTimeout(resolve, delay));
-  }
-  
-  lastRequestTime = Date.now();
+function rateLimit(): Promise<void> {
+  const next = rateLimitQueue.then(
+    () =>
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, RATE_LIMIT_DELAY);
+      })
+  );
+  rateLimitQueue = next;
+  return next;
 }
 
 class AnimeAPI {

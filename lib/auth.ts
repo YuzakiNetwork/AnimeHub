@@ -84,6 +84,8 @@ export class AuthService {
   }
 }
 
+const SESSION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days — must match cookie maxAge
+
 // Session management for API routes
 export function getSessionFromRequest(request: NextRequest): { adminId?: number } {
   try {
@@ -92,9 +94,16 @@ export function getSessionFromRequest(request: NextRequest): { adminId?: number 
       return {};
     }
 
-    // In a real app, you'd want to use a proper session store
-    // For simplicity, we're using a basic approach
     const sessionData = JSON.parse(sessionCookie.value);
+
+    // Validate session hasn't exceeded max age server-side
+    if (
+      !sessionData.timestamp ||
+      Date.now() - sessionData.timestamp > SESSION_MAX_AGE_MS
+    ) {
+      return {};
+    }
+
     return sessionData;
   } catch {
     return {};
