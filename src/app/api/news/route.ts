@@ -19,26 +19,41 @@ export async function GET(request: NextRequest) {
     const offset = parseInt(searchParams.get('offset') || '0');
 
     return new Promise((resolve) => {
-      db.all(
-        'SELECT * FROM news ORDER BY created_at DESC LIMIT ? OFFSET ?',
-        [limit, offset],
-        (err, rows: News[]) => {
-          if (err) {
+      // Get the true total count first, then fetch paginated rows
+      db.get(
+        'SELECT COUNT(*) as count FROM news',
+        [],
+        (countErr, countRow: { count: number }) => {
+          if (countErr) {
             resolve(NextResponse.json(
               { success: false, error: 'Failed to fetch news' },
               { status: 500 }
             ));
-          } else {
-            resolve(NextResponse.json({
-              success: true,
-              data: rows,
-              pagination: {
-                limit,
-                offset,
-                total: rows.length
-              }
-            }));
+            return;
           }
+
+          db.all(
+            'SELECT * FROM news ORDER BY created_at DESC LIMIT ? OFFSET ?',
+            [limit, offset],
+            (err, rows: News[]) => {
+              if (err) {
+                resolve(NextResponse.json(
+                  { success: false, error: 'Failed to fetch news' },
+                  { status: 500 }
+                ));
+              } else {
+                resolve(NextResponse.json({
+                  success: true,
+                  data: rows,
+                  pagination: {
+                    limit,
+                    offset,
+                    total: countRow.count
+                  }
+                }));
+              }
+            }
+          );
         }
       );
     });

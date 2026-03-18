@@ -25,26 +25,41 @@ export async function GET(request: NextRequest) {
     }
 
     return new Promise((resolve) => {
-      db.all(
-        'SELECT * FROM comments WHERE anime_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?',
-        [parseInt(animeId), limit, offset],
-        (err, rows: Comment[]) => {
-          if (err) {
+      // First get the true total count, then fetch the paginated rows
+      db.get(
+        'SELECT COUNT(*) as count FROM comments WHERE anime_id = ?',
+        [parseInt(animeId)],
+        (countErr, countRow: { count: number }) => {
+          if (countErr) {
             resolve(NextResponse.json(
               { success: false, error: 'Failed to fetch comments' },
               { status: 500 }
             ));
-          } else {
-            resolve(NextResponse.json({
-              success: true,
-              data: rows,
-              pagination: {
-                limit,
-                offset,
-                total: rows.length
-              }
-            }));
+            return;
           }
+
+          db.all(
+            'SELECT * FROM comments WHERE anime_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?',
+            [parseInt(animeId), limit, offset],
+            (err, rows: Comment[]) => {
+              if (err) {
+                resolve(NextResponse.json(
+                  { success: false, error: 'Failed to fetch comments' },
+                  { status: 500 }
+                ));
+              } else {
+                resolve(NextResponse.json({
+                  success: true,
+                  data: rows,
+                  pagination: {
+                    limit,
+                    offset,
+                    total: countRow.count
+                  }
+                }));
+              }
+            }
+          );
         }
       );
     });

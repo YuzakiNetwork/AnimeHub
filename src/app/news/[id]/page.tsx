@@ -243,23 +243,33 @@ export default function NewsDetailPage() {
                 📋 Copy Link
               </button>
               
-              <a
-                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(news.title)}&url=${encodeURIComponent(window.location.href)}`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                onClick={() => {
+                  const url = window.location.href;
+                  window.open(
+                    `https://twitter.com/intent/tweet?text=${encodeURIComponent(news.title)}&url=${encodeURIComponent(url)}`,
+                    '_blank',
+                    'noopener,noreferrer'
+                  );
+                }}
                 className="btn-secondary"
               >
                 🐦 Twitter
-              </a>
+              </button>
               
-              <a
-                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`}
-                target="_blank"
-                rel="noopener noreferrer"
+              <button
+                onClick={() => {
+                  const url = window.location.href;
+                  window.open(
+                    `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
+                    '_blank',
+                    'noopener,noreferrer'
+                  );
+                }}
                 className="btn-secondary"
               >
                 📘 Facebook
-              </a>
+              </button>
             </div>
           </div>
         </div>
