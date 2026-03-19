@@ -10,7 +10,7 @@ interface Comment {
 }
 
 // GET - Fetch comments for an anime
-export async function GET(request: NextRequest) {
+export function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const animeId = searchParams.get('anime_id');
@@ -24,44 +24,19 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    return new Promise((resolve) => {
-      // First get the true total count, then fetch the paginated rows
-      db.get(
-        'SELECT COUNT(*) as count FROM comments WHERE anime_id = ?',
-        [parseInt(animeId)],
-        (countErr, countRow: { count: number }) => {
-          if (countErr) {
-            resolve(NextResponse.json(
-              { success: false, error: 'Failed to fetch comments' },
-              { status: 500 }
-            ));
-            return;
-          }
+    const parsedId = parseInt(animeId);
+    const { count } = db
+      .prepare('SELECT COUNT(*) as count FROM comments WHERE anime_id = ?')
+      .get(parsedId) as { count: number };
 
-          db.all(
-            'SELECT * FROM comments WHERE anime_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?',
-            [parseInt(animeId), limit, offset],
-            (err, rows: Comment[]) => {
-              if (err) {
-                resolve(NextResponse.json(
-                  { success: false, error: 'Failed to fetch comments' },
-                  { status: 500 }
-                ));
-              } else {
-                resolve(NextResponse.json({
-                  success: true,
-                  data: rows,
-                  pagination: {
-                    limit,
-                    offset,
-                    total: countRow.count
-                  }
-                }));
-              }
-            }
-          );
-        }
-      );
+    const rows = db
+      .prepare('SELECT * FROM comments WHERE anime_id = ? ORDER BY created_at DESC LIMIT ? OFFSET ?')
+      .all(parsedId, limit, offset) as Comment[];
+
+    return NextResponse.json({
+      success: true,
+      data: rows,
+      pagination: { limit, offset, total: count }
     });
   } catch (error) {
     console.error('Error in comments API:', error);
@@ -100,29 +75,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return new Promise((resolve) => {
-      db.run(
-        'INSERT INTO comments (anime_id, username, comment) VALUES (?, ?, ?)',
-        [anime_id, username, comment],
-        function(err) {
-          if (err) {
-            resolve(NextResponse.json(
-              { success: false, error: 'Failed to create comment' },
-              { status: 500 }
-            ));
-          } else {
-            resolve(NextResponse.json({
-              success: true,
-              data: {
-                id: this.lastID,
-                anime_id,
-                username,
-                comment
-              }
-            }));
-          }
-        }
-      );
+    const result = db
+      .prepare('INSERT INTO comments (anime_id, username, comment) VALUES (?, ?, ?)')
+      .run(anime_id, username, comment);
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        id: result.lastInsertRowid,
+        anime_id,
+        username,
+        comment
+      }
     });
   } catch (error) {
     console.error('Error creating comment:', error);

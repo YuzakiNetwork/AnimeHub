@@ -12,34 +12,10 @@ export interface Admin {
 export class AuthService {
   // Verify admin credentials
   static async verifyAdmin(username: string, password: string): Promise<Admin | null> {
-    return new Promise((resolve, reject) => {
-      db.get(
-        'SELECT * FROM admins WHERE username = ?',
-        [username],
-        async (err, row: Admin) => {
-          if (err) {
-            reject(err);
-            return;
-          }
-
-          if (!row) {
-            resolve(null);
-            return;
-          }
-
-          try {
-            const isValid = await bcrypt.compare(password, row.password);
-            if (isValid) {
-              resolve(row);
-            } else {
-              resolve(null);
-            }
-          } catch (error) {
-            reject(error);
-          }
-        }
-      );
-    });
+    const row = db.prepare('SELECT * FROM admins WHERE username = ?').get(username) as Admin | undefined;
+    if (!row) return null;
+    const isValid = await bcrypt.compare(password, row.password);
+    return isValid ? row : null;
   }
 
   // Hash password
@@ -50,37 +26,15 @@ export class AuthService {
   // Create admin
   static async createAdmin(username: string, password: string): Promise<number> {
     const hashedPassword = await this.hashPassword(password);
-    
-    return new Promise((resolve, reject) => {
-      db.run(
-        'INSERT INTO admins (username, password) VALUES (?, ?)',
-        [username, hashedPassword],
-        function(err) {
-          if (err) {
-            reject(err);
-          } else {
-            resolve(this.lastID);
-          }
-        }
-      );
-    });
+    const result = db
+      .prepare('INSERT INTO admins (username, password) VALUES (?, ?)')
+      .run(username, hashedPassword);
+    return result.lastInsertRowid as number;
   }
 
   // Get admin by ID
-  static async getAdminById(id: number): Promise<Admin | null> {
-    return new Promise((resolve, reject) => {
-      db.get(
-        'SELECT * FROM admins WHERE id = ?',
-        [id],
-        (err, row: Admin) => {
-          if (err) {
-            reject(err);
-          } else {
-            resolve(row || null);
-          }
-        }
-      );
-    });
+  static getAdminById(id: number): Admin | null {
+    return (db.prepare('SELECT * FROM admins WHERE id = ?').get(id) as Admin | undefined) ?? null;
   }
 }
 

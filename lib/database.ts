@@ -1,21 +1,22 @@
-import sqlite3 from 'sqlite3';
+import Database from 'better-sqlite3';
 import path from 'path';
+import fs from 'fs';
 
-const dbPath = path.join(process.cwd(), 'data', 'animehub.db');
+const dataDir = path.join(process.cwd(), 'data');
+if (!fs.existsSync(dataDir)) {
+  fs.mkdirSync(dataDir, { recursive: true });
+}
 
-// Create database connection
-const db = new sqlite3.Database(dbPath, (err) => {
-  if (err) {
-    console.error('Error opening database:', err);
-  } else {
-    console.log('Connected to SQLite database');
-    initializeTables();
-  }
-});
+const dbPath = path.join(dataDir, 'animehub.db');
+
+const db = new Database(dbPath);
+
+// Enable WAL mode for better concurrent read performance
+db.pragma('journal_mode = WAL');
 
 function initializeTables() {
   // Create news table
-  db.run(`
+  db.exec(`
     CREATE TABLE IF NOT EXISTS news (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
@@ -27,7 +28,7 @@ function initializeTables() {
   `);
 
   // Create comments table
-  db.run(`
+  db.exec(`
     CREATE TABLE IF NOT EXISTS comments (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       anime_id INTEGER NOT NULL,
@@ -38,7 +39,7 @@ function initializeTables() {
   `);
 
   // Create admins table
-  db.run(`
+  db.exec(`
     CREATE TABLE IF NOT EXISTS admins (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       username TEXT UNIQUE NOT NULL,
@@ -47,18 +48,14 @@ function initializeTables() {
     )
   `);
 
-  // Insert default admin
-  db.run(`
-    INSERT OR IGNORE INTO admins (username, password) 
+  // Insert default admin (password: password)
+  db.prepare(`
+    INSERT OR IGNORE INTO admins (username, password)
     VALUES ('admin', '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi')
-  `, (err) => {
-    if (err) {
-      console.error('Error inserting default admin:', err);
-    } else {
-      console.log('Database tables initialized successfully');
-    }
-  }); // password: password
+  `).run();
 }
+
+initializeTables();
 
 export default db;
 

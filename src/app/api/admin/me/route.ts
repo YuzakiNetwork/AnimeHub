@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const admin = await AuthService.getAdminById(session.adminId);
+    const admin = AuthService.getAdminById(session.adminId);
 
     if (!admin) {
       return NextResponse.json(

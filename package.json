@@ -15,7 +15,7 @@
     "next": "15.3.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "sqlite3": "^5.1.7"
+    "better-sqlite3": "^11.0.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
@@ -24,6 +24,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
+    "@types/better-sqlite3": "^7.6.0",
     "eslint-config-next": "15.3.4",
     "tailwindcss": "^4",
     "typescript": "^5"
